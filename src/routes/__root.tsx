@@ -11,6 +11,8 @@ import {
 import type { ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { STORE_CONFIG } from "@/config/store.config";
+import { AuthProvider } from "@/lib/auth-context";
 import { Toaster } from "sonner";
 
 function NotFoundComponent() {
@@ -75,11 +77,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Ryan Boutique" },
-      { name: "description", content: "Boutique online de moda feminina, semijoias e calçados." },
-      { name: "author", content: "Ryan Boutique" },
-      { property: "og:title", content: "Ryan Boutique" },
-      { property: "og:description", content: "Boutique online de moda feminina, semijoias e calçados." },
+      { title: STORE_CONFIG.name },
+      {
+        name: "description",
+        content:
+          STORE_CONFIG.hero?.subtitle ||
+          `Boutique online ${STORE_CONFIG.name} com curadoria exclusiva.`,
+      },
+      { name: "author", content: STORE_CONFIG.name },
+      { property: "og:title", content: STORE_CONFIG.name },
+      {
+        property: "og:description",
+        content:
+          STORE_CONFIG.hero?.subtitle ||
+          `Boutique online ${STORE_CONFIG.name} com curadoria exclusiva.`,
+      },
       { property: "og:type", content: "website" },
       { property: "og:locale", content: "pt_BR" },
       { property: "og:image", content: "/og-image.jpg" },
@@ -124,9 +136,11 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      <Toaster position="top-center" richColors />
+      <AuthProvider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+        <Toaster position="top-center" richColors />
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

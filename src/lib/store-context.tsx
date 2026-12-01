@@ -19,28 +19,66 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     try {
-      setCart(JSON.parse(localStorage.getItem("rb-cart") ?? "[]"));
-      setFav(JSON.parse(localStorage.getItem("rb-fav") ?? "[]"));
-    } catch { /* ignore */ }
+      const parsedCart = JSON.parse(localStorage.getItem("rb-cart") ?? "[]");
+      if (Array.isArray(parsedCart)) {
+        setCart(
+          parsedCart.filter(
+            (item): item is CartItem =>
+              item != null &&
+              typeof item === "object" &&
+              typeof (item as CartItem).id === "string" &&
+              typeof (item as CartItem).qty === "number" &&
+              (item as CartItem).qty > 0,
+          ),
+        );
+      }
+      const parsedFav = JSON.parse(localStorage.getItem("rb-fav") ?? "[]");
+      if (Array.isArray(parsedFav)) {
+        setFav(parsedFav.filter((item): item is string => typeof item === "string"));
+      }
+    } catch {
+      /* ignore */
+    }
     setLoaded(true);
   }, []);
   useEffect(() => {
     if (!loaded) return;
-    localStorage.setItem("rb-cart", JSON.stringify(cart));
-    localStorage.setItem("rb-fav", JSON.stringify(favorites));
+    try {
+      localStorage.setItem("rb-cart", JSON.stringify(cart));
+      localStorage.setItem("rb-fav", JSON.stringify(favorites));
+    } catch {
+      /* ignore */
+    }
   }, [cart, favorites, loaded]);
 
   const add = (id: string, size: string) => {
+    const safeSize = size ?? "";
     setCart((c) => {
-      const f = c.find((i) => i.id === id && i.size === size);
-      return f ? c.map((i) => (i === f ? { ...i, qty: i.qty + 1 } : i)) : [...c, { id, size, qty: 1 }];
+      const prev = Array.isArray(c) ? c : [];
+      const f = prev.find((i) => i.id === id && i.size === safeSize);
+      return f
+        ? prev.map((i) => (i === f ? { ...i, qty: i.qty + 1 } : i))
+        : [...prev, { id, size: safeSize, qty: 1 }];
     });
   };
   const setQty = (id: string, size: string, qty: number) =>
-    setCart((c) => (qty <= 0 ? c.filter((i) => !(i.id === id && i.size === size)) : c.map((i) => (i.id === id && i.size === size ? { ...i, qty } : i))));
-  const toggleFav = (id: string) => setFav((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
+    setCart((c) => {
+      const prev = Array.isArray(c) ? c : [];
+      return qty <= 0
+        ? prev.filter((i) => !(i.id === id && i.size === size))
+        : prev.map((i) => (i.id === id && i.size === size ? { ...i, qty } : i));
+    });
+  const toggleFav = (id: string) =>
+    setFav((f) => {
+      const prev = Array.isArray(f) ? f : [];
+      return prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+    });
 
-  return <StoreCtx.Provider value={{ cart, favorites, cartOpen, setCartOpen, add, setQty, toggleFav }}>{children}</StoreCtx.Provider>;
+  return (
+    <StoreCtx.Provider value={{ cart, favorites, cartOpen, setCartOpen, add, setQty, toggleFav }}>
+      {children}
+    </StoreCtx.Provider>
+  );
 }
 
 export function useStore() {

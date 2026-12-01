@@ -17,10 +17,11 @@ export interface Product {
   sale_price: number | null;
   is_on_sale: boolean;
   sale_label: string | null;
-  listing_type: "sale" | "rental";
+  listing_type: "sale" | "rental" | "both";
   rental_price: number | null;
   rental_period: string | null;
   image_url: string;
+  images?: string[] | undefined;
   description: string;
   characteristics: string[];
   sizes: string[];
