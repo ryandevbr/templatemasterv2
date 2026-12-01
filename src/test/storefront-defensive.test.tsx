@@ -104,15 +104,23 @@ describe("Storefront defensive normalization & undefined array safety", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("renders /logo.png in Header and falls back to initial + store name on error", () => {
-    render(
+  it("renders announcement in primary, sticky header in neutral background, free-ratio /logo.png, and falls back to store name on error", () => {
+    const { container } = render(
       <StoreProvider>
         <Header onSearch={vi.fn()} onFavorites={vi.fn()} />
       </StoreProvider>,
     );
 
+    const announcementBar = container.querySelector("div.bg-primary.text-primary-foreground");
+    expect(announcementBar).toBeInTheDocument();
+
+    const header = container.querySelector("header");
+    expect(header).toHaveClass("bg-background/95", "backdrop-blur", "border-b", "border-border", "text-foreground");
+
     const logo = screen.getByRole("img", { name: STORE_CONFIG.name });
     expect(logo).toHaveAttribute("src", "/logo.png");
+    expect(logo).toHaveClass("object-contain", "w-auto");
+    expect(logo.className).not.toMatch(/rounded-full|aspect-square|overflow-hidden/);
     expect(screen.queryByText(STORE_CONFIG.name)).not.toBeInTheDocument();
 
     fireEvent.error(logo);

@@ -2,7 +2,6 @@ import { Heart, Search, ShoppingBag, X } from "lucide-react";
 import { useState } from "react";
 import { STORE_CONFIG, getDefaultAnnouncement } from "@/config/store.config";
 import { useStore } from "@/lib/store-context";
-import { contrastRatio, isLightColor } from "@/lib/store-theme";
 import type { StoreAnnouncement } from "@/types";
 
 const NAV = [
@@ -23,80 +22,54 @@ export function Header({ onSearch, onFavorites, announcement }: HeaderProps) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [logoError, setLogoError] = useState(false);
-  const [isSquareLogo, setIsSquareLogo] = useState(true);
   const safeCart = Array.isArray(cart) ? cart : [];
   const safeFavorites = Array.isArray(favorites) ? favorites : [];
-  const primaryIsLight = isLightColor(STORE_CONFIG.theme?.primary);
-  const couponUsesPrimary =
-    contrastRatio(STORE_CONFIG.theme?.primary, STORE_CONFIG.theme?.background) >= 3;
-  const badgeToneClass = primaryIsLight
-    ? "bg-foreground text-background"
-    : "bg-background text-primary";
   const count = safeCart.reduce((s, i) => s + (i?.qty ?? 0), 0);
 
   const showAnnouncement = announcement ? announcement.active : Boolean(getDefaultAnnouncement());
   const announcementText = announcement ? (announcement.text ?? "") : getDefaultAnnouncement();
   const [before, after] = announcementText.split("PRIMEIRACOMPRA");
-  const initial = (STORE_CONFIG.name ?? "L").trim().charAt(0).toUpperCase() || "L";
 
   return (
     <>
       {showAnnouncement && announcementText.trim() !== "" && (
-        <div className="border-b border-border bg-background px-4 py-2 text-center text-xs tracking-wide text-foreground">
+        <div className="bg-primary px-4 py-2 text-center text-xs tracking-wide text-primary-foreground">
           {before}
           {after !== undefined && (
-            <span
-              className={`mx-1 rounded-sm border border-dashed px-1.5 py-0.5 font-semibold ${
-                couponUsesPrimary
-                  ? "border-primary text-primary"
-                  : "border-foreground/50 text-foreground"
-              }`}
-            >
+            <span className="mx-1 rounded-sm border border-dashed border-current/60 bg-current/10 px-1.5 py-0.5 font-semibold">
               PRIMEIRACOMPRA
             </span>
           )}
           {after}
         </div>
       )}
-      <header className="sticky top-0 z-40 bg-primary text-primary-foreground">
+      <header className="sticky top-0 z-40 border-b border-border bg-background/95 text-foreground backdrop-blur">
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 md:grid-cols-[1fr_auto_1fr]">
           <a
             href="#inicio"
             aria-label={STORE_CONFIG.name}
-            className="flex min-w-0 items-center gap-2.5"
+            className="inline-flex min-w-0 items-center justify-self-start"
           >
             {!logoError ? (
               <img
                 src="/logo.png"
                 alt={STORE_CONFIG.name}
-                onLoad={(e) => {
-                  const { naturalWidth, naturalHeight } = e.currentTarget;
-                  if (naturalWidth > 0 && naturalHeight > 0) {
-                    const ratioDiff =
-                      Math.abs(naturalWidth - naturalHeight) /
-                      Math.max(naturalWidth, naturalHeight);
-                    setIsSquareLogo(ratioDiff <= 0.15);
-                  }
-                }}
                 onError={() => setLogoError(true)}
-                className={`h-11 sm:h-12 w-auto max-w-[180px] object-contain ${
-                  isSquareLogo ? "rounded-full" : "rounded-lg"
-                } bg-background/95 p-0.5 shadow-sm ring-1 ring-primary-foreground/30`}
+                className="h-10 sm:h-12 md:h-14 w-auto max-w-[200px] sm:max-w-[240px] object-contain"
               />
             ) : (
-              <>
-                <span className="grid size-10 shrink-0 place-items-center rounded-full border border-current/40 font-display text-lg font-semibold">
-                  {initial}
-                </span>
-                <span className="truncate font-display text-xl tracking-wide">
-                  {STORE_CONFIG.name}
-                </span>
-              </>
+              <span className="truncate font-display text-xl tracking-wide text-foreground">
+                {STORE_CONFIG.name}
+              </span>
             )}
           </a>
           <nav className="hidden gap-8 text-xs font-medium uppercase tracking-[0.25em] md:flex">
             {NAV.map(([l, id]) => (
-              <a key={l} href={`#${id}`} className="opacity-90 transition hover:opacity-100">
+              <a
+                key={l}
+                href={`#${id}`}
+                className="text-foreground/85 transition hover:text-primary"
+              >
                 {l}
               </a>
             ))}
@@ -105,32 +78,28 @@ export function Header({ onSearch, onFavorites, announcement }: HeaderProps) {
             <button
               aria-label="Buscar"
               onClick={() => setOpen((v) => !v)}
-              className="rounded-full p-2 transition hover:bg-current/10"
+              className="rounded-full p-2 text-foreground transition hover:bg-surface hover:text-primary"
             >
               <Search className="size-5" />
             </button>
             <button
               aria-label="Favoritos"
               onClick={onFavorites}
-              className="relative rounded-full p-2 transition hover:bg-current/10"
+              className="relative rounded-full p-2 text-foreground transition hover:bg-surface hover:text-primary"
             >
               <Heart className="size-5" />
               {safeFavorites.length > 0 && (
-                <span
-                  className={`absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full text-[10px] font-bold ${badgeToneClass}`}
-                >
+                <span className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
                   {safeFavorites.length}
                 </span>
               )}
             </button>
             <button
               onClick={() => setCartOpen(true)}
-              className="ml-1 flex items-center gap-2 rounded-full border border-current/40 px-3 py-1.5 text-sm font-medium transition hover:bg-current/10"
+              className="ml-1 flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm font-medium text-foreground transition hover:border-primary hover:bg-surface hover:text-primary"
             >
               <ShoppingBag className="size-4" /> <span className="hidden sm:inline">Sacola</span>
-              <span
-                className={`grid size-5 place-items-center rounded-full text-[11px] font-bold ${badgeToneClass}`}
-              >
+              <span className="grid size-5 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
                 {count}
               </span>
             </button>
@@ -150,11 +119,11 @@ export function Header({ onSearch, onFavorites, announcement }: HeaderProps) {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Buscar por nome ou SKU…"
-              className="min-w-0 flex-1 rounded-full bg-background px-4 py-2 text-sm text-foreground outline-hidden"
+              className="min-w-0 flex-1 rounded-full border border-input bg-surface px-4 py-2 text-sm text-foreground outline-hidden focus:border-primary"
             />
             <button
               type="submit"
-              className={`rounded-full px-4 text-sm font-medium ${badgeToneClass}`}
+              className="rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover"
             >
               Buscar
             </button>
@@ -162,7 +131,7 @@ export function Header({ onSearch, onFavorites, announcement }: HeaderProps) {
               type="button"
               aria-label="Fechar busca"
               onClick={() => setOpen(false)}
-              className="p-2"
+              className="rounded-full p-2 text-muted-foreground transition hover:bg-surface hover:text-foreground"
             >
               <X className="size-4" />
             </button>
