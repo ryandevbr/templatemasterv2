@@ -1,4 +1,5 @@
 import type { Product } from "@/data/catalog";
+import { isLightColor } from "@/lib/store-theme";
 
 export interface CartItem { id: string; size: string; qty: number }
 
@@ -36,13 +37,7 @@ export function cartTotals(
 export const brl = (n: number) =>
   (Number.isFinite(n) ? n : 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-/** Texto preto ou branco conforme luminância da cor hex. */
+/** Texto preto ou branco conforme luminância/contraste WCAG da cor hex. */
 export function readableOn(hex: string | null | undefined): "light" | "dark" {
-  const h = String(hex ?? "#9A5B36").replace("#", "");
-  if (h.length < 6) return "light";
-  const [r, g, b] = [0, 2, 4]
-    .map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
-    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  const L = 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
-  return L > 0.45 ? "dark" : "light";
+  return isLightColor(hex) ? "dark" : "light";
 }

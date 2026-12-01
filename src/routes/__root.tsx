@@ -8,12 +8,17 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { STORE_CONFIG } from "@/config/store.config";
 import { AuthProvider } from "@/lib/auth-context";
+import { applyStoreTheme, buildRootThemeCss } from "@/lib/store-theme";
 import { Toaster } from "sonner";
+
+if (typeof document !== "undefined") {
+  applyStoreTheme(STORE_CONFIG.theme, STORE_CONFIG.name);
+}
 
 function NotFoundComponent() {
   return (
@@ -122,6 +127,10 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="pt-BR">
       <head>
         <HeadContent />
+        <style
+          id="store-theme-vars"
+          dangerouslySetInnerHTML={{ __html: buildRootThemeCss(STORE_CONFIG.theme) }}
+        />
       </head>
       <body>
         {children}
@@ -133,6 +142,10 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    applyStoreTheme(STORE_CONFIG.theme, STORE_CONFIG.name);
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

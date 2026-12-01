@@ -1,8 +1,8 @@
 import { Heart, Search, ShoppingBag, X } from "lucide-react";
 import { useState } from "react";
 import { STORE_CONFIG, getDefaultAnnouncement } from "@/config/store.config";
-import { readableOn } from "@/lib/cart-math";
 import { useStore } from "@/lib/store-context";
+import { contrastRatio, isLightColor } from "@/lib/store-theme";
 import type { StoreAnnouncement } from "@/types";
 
 const NAV = [
@@ -26,7 +26,12 @@ export function Header({ onSearch, onFavorites, announcement }: HeaderProps) {
   const [isSquareLogo, setIsSquareLogo] = useState(true);
   const safeCart = Array.isArray(cart) ? cart : [];
   const safeFavorites = Array.isArray(favorites) ? favorites : [];
-  const tone = readableOn(STORE_CONFIG.theme?.primary);
+  const primaryIsLight = isLightColor(STORE_CONFIG.theme?.primary);
+  const couponUsesPrimary =
+    contrastRatio(STORE_CONFIG.theme?.primary, STORE_CONFIG.theme?.background) >= 3;
+  const badgeToneClass = primaryIsLight
+    ? "bg-foreground text-background"
+    : "bg-background text-primary";
   const count = safeCart.reduce((s, i) => s + (i?.qty ?? 0), 0);
 
   const showAnnouncement = announcement ? announcement.active : Boolean(getDefaultAnnouncement());
@@ -40,18 +45,20 @@ export function Header({ onSearch, onFavorites, announcement }: HeaderProps) {
         <div className="border-b border-border bg-background px-4 py-2 text-center text-xs tracking-wide text-foreground">
           {before}
           {after !== undefined && (
-            <span className="mx-1 rounded-sm border border-dashed border-primary px-1.5 py-0.5 font-semibold text-primary">
+            <span
+              className={`mx-1 rounded-sm border border-dashed px-1.5 py-0.5 font-semibold ${
+                couponUsesPrimary
+                  ? "border-primary text-primary"
+                  : "border-foreground/50 text-foreground"
+              }`}
+            >
               PRIMEIRACOMPRA
             </span>
           )}
           {after}
         </div>
       )}
-      <header
-        className={`sticky top-0 z-40 bg-primary ${
-          tone === "light" ? "text-primary-foreground" : "text-foreground"
-        }`}
-      >
+      <header className="sticky top-0 z-40 bg-primary text-primary-foreground">
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 md:grid-cols-[1fr_auto_1fr]">
           <a
             href="#inicio"
@@ -74,7 +81,7 @@ export function Header({ onSearch, onFavorites, announcement }: HeaderProps) {
                 onError={() => setLogoError(true)}
                 className={`h-11 sm:h-12 w-auto max-w-[180px] object-contain ${
                   isSquareLogo ? "rounded-full" : "rounded-lg"
-                } bg-background/95 p-0.5 shadow-sm ring-1 ring-white/30`}
+                } bg-background/95 p-0.5 shadow-sm ring-1 ring-primary-foreground/30`}
               />
             ) : (
               <>
@@ -109,7 +116,9 @@ export function Header({ onSearch, onFavorites, announcement }: HeaderProps) {
             >
               <Heart className="size-5" />
               {safeFavorites.length > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-background text-[10px] font-bold text-primary">
+                <span
+                  className={`absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full text-[10px] font-bold ${badgeToneClass}`}
+                >
                   {safeFavorites.length}
                 </span>
               )}
@@ -119,7 +128,9 @@ export function Header({ onSearch, onFavorites, announcement }: HeaderProps) {
               className="ml-1 flex items-center gap-2 rounded-full border border-current/40 px-3 py-1.5 text-sm font-medium transition hover:bg-current/10"
             >
               <ShoppingBag className="size-4" /> <span className="hidden sm:inline">Sacola</span>
-              <span className="grid size-5 place-items-center rounded-full bg-background text-[11px] font-bold text-primary">
+              <span
+                className={`grid size-5 place-items-center rounded-full text-[11px] font-bold ${badgeToneClass}`}
+              >
                 {count}
               </span>
             </button>
@@ -143,7 +154,7 @@ export function Header({ onSearch, onFavorites, announcement }: HeaderProps) {
             />
             <button
               type="submit"
-              className="rounded-full bg-background px-4 text-sm font-medium text-primary"
+              className={`rounded-full px-4 text-sm font-medium ${badgeToneClass}`}
             >
               Buscar
             </button>
