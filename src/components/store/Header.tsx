@@ -22,6 +22,8 @@ export function Header({ onSearch, onFavorites, announcement }: HeaderProps) {
   const { cart, favorites, setCartOpen } = useStore();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
+  const [logoError, setLogoError] = useState(false);
+  const [isSquareLogo, setIsSquareLogo] = useState(true);
   const safeCart = Array.isArray(cart) ? cart : [];
   const safeFavorites = Array.isArray(favorites) ? favorites : [];
   const tone = readableOn(STORE_CONFIG.theme?.primary);
@@ -51,11 +53,39 @@ export function Header({ onSearch, onFavorites, announcement }: HeaderProps) {
         }`}
       >
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 md:grid-cols-[1fr_auto_1fr]">
-          <a href="#inicio" className="flex min-w-0 items-center gap-2.5">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full border border-current/40 font-display text-lg font-semibold">
-              {initial}
-            </span>
-            <span className="truncate font-display text-xl tracking-wide">{STORE_CONFIG.name}</span>
+          <a
+            href="#inicio"
+            aria-label={STORE_CONFIG.name}
+            className="flex min-w-0 items-center gap-2.5"
+          >
+            {!logoError ? (
+              <img
+                src="/logo.png"
+                alt={STORE_CONFIG.name}
+                onLoad={(e) => {
+                  const { naturalWidth, naturalHeight } = e.currentTarget;
+                  if (naturalWidth > 0 && naturalHeight > 0) {
+                    const ratioDiff =
+                      Math.abs(naturalWidth - naturalHeight) /
+                      Math.max(naturalWidth, naturalHeight);
+                    setIsSquareLogo(ratioDiff <= 0.15);
+                  }
+                }}
+                onError={() => setLogoError(true)}
+                className={`h-11 sm:h-12 w-auto max-w-[180px] object-contain ${
+                  isSquareLogo ? "rounded-full" : "rounded-lg"
+                } bg-background/95 p-0.5 shadow-sm ring-1 ring-white/30`}
+              />
+            ) : (
+              <>
+                <span className="grid size-10 shrink-0 place-items-center rounded-full border border-current/40 font-display text-lg font-semibold">
+                  {initial}
+                </span>
+                <span className="truncate font-display text-xl tracking-wide">
+                  {STORE_CONFIG.name}
+                </span>
+              </>
+            )}
           </a>
           <nav className="hidden gap-8 text-xs font-medium uppercase tracking-[0.25em] md:flex">
             {NAV.map(([l, id]) => (

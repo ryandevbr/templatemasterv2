@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CartDrawer } from "@/components/store/CartDrawer";
+import { Header } from "@/components/store/Header";
 import { Hero } from "@/components/store/Hero";
 import { ProductCard } from "@/components/store/ProductCard";
 import { ProductModal } from "@/components/store/ProductModal";
+import { STORE_CONFIG } from "@/config/store.config";
 import type { Product } from "@/data/catalog";
 import { StoreProvider, useStore } from "@/lib/store-context";
 import { mapProductRow } from "@/lib/supabase";
@@ -100,5 +102,21 @@ describe("Storefront defensive normalization & undefined array safety", () => {
     fireEvent.click(screen.getByRole("button", { name: "Adicionar à sacola" }));
     expect(screen.getByTestId("cart-count")).toHaveTextContent("2");
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders /logo.png in Header and falls back to initial + store name on error", () => {
+    render(
+      <StoreProvider>
+        <Header onSearch={vi.fn()} onFavorites={vi.fn()} />
+      </StoreProvider>,
+    );
+
+    const logo = screen.getByRole("img", { name: STORE_CONFIG.name });
+    expect(logo).toHaveAttribute("src", "/logo.png");
+    expect(screen.queryByText(STORE_CONFIG.name)).not.toBeInTheDocument();
+
+    fireEvent.error(logo);
+    expect(screen.queryByRole("img", { name: STORE_CONFIG.name })).not.toBeInTheDocument();
+    expect(screen.getByText(STORE_CONFIG.name)).toBeInTheDocument();
   });
 });
