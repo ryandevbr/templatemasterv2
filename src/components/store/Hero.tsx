@@ -3,20 +3,24 @@ import { useEffect, useMemo, useState } from "react";
 import {
   STORE_CONFIG,
   getHeroImages,
-  getPhysicalStore,
-  getPhysicalStoreMapsUrl,
   getWhatsappUrl,
-  hasActivePhysicalStore,
+  type PhysicalStoreConfig,
 } from "@/config/store.config";
 import { PRODUCTS, type Product } from "@/data/catalog";
+import {
+  isPhysicalStoreActive,
+  normalizePhysicalStore,
+  resolvePhysicalStoreMapsUrl,
+} from "@/lib/physical-store";
 import type { Banner } from "@/types";
 
 interface HeroProps {
   banners?: Banner[] | undefined;
   products?: Product[] | undefined;
+  physicalStore?: Partial<PhysicalStoreConfig> | null | undefined;
 }
 
-export function Hero({ banners, products = PRODUCTS }: HeroProps) {
+export function Hero({ banners, products = PRODUCTS, physicalStore }: HeroProps) {
   const slides = useMemo(() => {
     const remoteBannerImages = (Array.isArray(banners) ? banners : [])
       .filter((b) => b?.active && typeof b.image_url === "string" && b.image_url.trim() !== "")
@@ -56,7 +60,9 @@ export function Hero({ banners, products = PRODUCTS }: HeroProps) {
 
   const currentIndex = slides.length > 0 ? i % slides.length : 0;
   const hero = STORE_CONFIG.hero;
-  const ps = getPhysicalStore();
+  const ps = normalizePhysicalStore(physicalStore);
+  const showPhysicalStore = isPhysicalStoreActive(ps);
+  const physicalStoreMapsUrl = resolvePhysicalStoreMapsUrl(ps);
 
   return (
     <section
@@ -91,14 +97,14 @@ export function Hero({ banners, products = PRODUCTS }: HeroProps) {
             Atendimento WhatsApp
           </a>
         </div>
-        {hasActivePhysicalStore() && ps && (
+        {showPhysicalStore && (
           <a
-            href={getPhysicalStoreMapsUrl()}
+            href={physicalStoreMapsUrl}
             target="_blank"
             rel="noreferrer"
             className="mt-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:underline"
           >
-            <MapPin className="size-4" /> {[ps.address, ps.cityState].filter(Boolean).join(" • ")}
+            <MapPin className="size-4" /> {[ps?.address, ps?.cityState].filter(Boolean).join(" • ")}
           </a>
         )}
       </div>

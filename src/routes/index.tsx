@@ -8,13 +8,15 @@ import { ProductCard } from "@/components/store/ProductCard";
 import { ProductModal } from "@/components/store/ProductModal";
 import {
   STORE_CONFIG,
-  getPhysicalStore,
-  getPhysicalStoreMapsUrl,
   getWhatsappUrl,
-  hasActivePhysicalStore,
 } from "@/config/store.config";
 import { PRODUCTS, type Product } from "@/data/catalog";
 import { unitPrice } from "@/lib/cart-math";
+import {
+  isPhysicalStoreActive,
+  normalizePhysicalStore,
+  resolvePhysicalStoreMapsUrl,
+} from "@/lib/physical-store";
 import { StoreProvider, useStore } from "@/lib/store-context";
 import { useStore as useRemoteStore } from "@/services/storeService";
 import type { AdminProduct } from "@/types";
@@ -194,7 +196,9 @@ function Page() {
 
   const open = allProducts.find((p) => p.id === produto) ?? null;
   const openP = (id: string) => navigate({ search: { produto: id } });
-  const ps = getPhysicalStore();
+  const ps = normalizePhysicalStore(remoteStore?.physicalStore);
+  const showPhysicalStore = isPhysicalStoreActive(ps);
+  const physicalStoreMapsUrl = resolvePhysicalStoreMapsUrl(ps);
   const scrollTo = () => document.getElementById("colecao")?.scrollIntoView({ behavior: "smooth" });
 
   return (
@@ -212,7 +216,7 @@ function Page() {
         }}
       />
       <main>
-        <Hero banners={remoteBanners} products={active} />
+        <Hero banners={remoteBanners} products={active} physicalStore={ps} />
         <section className="border-y border-border bg-surface">
           <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-8 md:grid-cols-4">
             {PERKS.map(([Icon, t, d]) => (
@@ -304,27 +308,27 @@ function Page() {
                 Atendimento próximo, consultoria pelo WhatsApp e envio para todo o Brasil.
               </p>
             </div>
-            {hasActivePhysicalStore() && ps && (
+            {showPhysicalStore && (
               <div className="rounded-xl border border-border bg-background p-6">
-                <h3 className="font-display text-2xl">{ps.title}</h3>
-                {(ps.address || ps.cityState) && (
+                <h3 className="font-display text-2xl">{ps?.title}</h3>
+                {(ps?.address || ps?.cityState) && (
                   <p className="mt-4 flex gap-2 text-sm">
                     <MapPin className="size-4 shrink-0 text-primary" />
                     <span>
-                      {ps.address}
-                      {ps.address && ps.cityState && <br />}
-                      {ps.cityState}
+                      {ps?.address}
+                      {ps?.address && ps?.cityState && <br />}
+                      {ps?.cityState}
                     </span>
                   </p>
                 )}
-                {ps.hours && (
+                {ps?.hours && (
                   <p className="mt-3 flex gap-2 text-sm">
                     <Clock className="size-4 shrink-0 text-primary" />
-                    {ps.hours}
+                    {ps?.hours}
                   </p>
                 )}
                 <a
-                  href={getPhysicalStoreMapsUrl()}
+                  href={physicalStoreMapsUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="mt-6 inline-block rounded-md bg-primary px-5 py-3 text-xs font-semibold uppercase tracking-widest text-primary-foreground hover:bg-primary-hover"

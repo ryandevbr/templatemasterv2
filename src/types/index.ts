@@ -1,3 +1,5 @@
+import type { PhysicalStoreConfig } from "@/config/store.config";
+
 export interface ProductCharacteristic {
   attribute: string;
   value: string;
@@ -97,5 +99,6 @@ export interface StoreData {
   announcement: StoreAnnouncement;
   promotion: StorePromotion;
   enable_rental?: boolean | undefined;
+  physicalStore?: PhysicalStoreConfig | undefined;
   profile: AdminProfile;
 }

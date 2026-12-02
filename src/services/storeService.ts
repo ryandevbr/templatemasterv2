@@ -3,7 +3,9 @@ import {
   ACTIVE_STORE_SLUG,
   getDefaultBannerAlt,
   getStoreEnableRental,
+  type PhysicalStoreConfig,
 } from "@/config/store.config";
+import { normalizePhysicalStore } from "@/lib/physical-store";
 import {
   defaultPromotion,
   emptyStoreData,
@@ -156,7 +158,10 @@ function notifyStoreChanged() {
   }
 }
 
-function normalizeStoreData(raw: Partial<StoreData> | null | undefined, fallback: StoreData): StoreData {
+export function normalizeStoreData(
+  raw: Partial<StoreData> | null | undefined,
+  fallback: StoreData,
+): StoreData {
   const source = raw && typeof raw === "object" ? raw : {};
   const normalizedProducts = Array.isArray(source.products)
     ? source.products.map((item) => mapProductRow(item as unknown as ProductRow))
@@ -173,6 +178,10 @@ function normalizeStoreData(raw: Partial<StoreData> | null | undefined, fallback
     : Array.isArray(fallback.coupons)
       ? fallback.coupons
       : [];
+  const mergedPhysicalStore = normalizePhysicalStore(
+    source.physicalStore ?? undefined,
+    fallback.physicalStore ?? undefined,
+  );
 
   return {
     ...structuredClone(fallback),
@@ -190,6 +199,7 @@ function normalizeStoreData(raw: Partial<StoreData> | null | undefined, fallback
       promo_cta_type: source.promotion?.promo_cta_type === "whatsapp" ? "whatsapp" : "vitrine",
     },
     enable_rental: Boolean(source.enable_rental ?? fallback.enable_rental ?? getStoreEnableRental()),
+    physicalStore: mergedPhysicalStore,
     profile: {
       ...fallback.profile,
       ...(source.profile ?? {}),
@@ -378,6 +388,10 @@ export async function fetchStoreData(scope: StoreScope = "public"): Promise<Stor
     }
   }
 
+  const remotePhysicalStore = (
+    settingsRow as { physicalStore?: Partial<PhysicalStoreConfig> | null } | null
+  )?.physicalStore;
+
   return {
     products: (Array.isArray(productRows) ? productRows : []).map(mapProductRow),
     banners: (Array.isArray(bannersRows) ? bannersRows : []).map(mapBannerRow),
@@ -387,6 +401,7 @@ export async function fetchStoreData(scope: StoreScope = "public"): Promise<Stor
     announcement,
     promotion,
     enable_rental,
+    physicalStore: normalizePhysicalStore(remotePhysicalStore),
     profile,
   };
 }
@@ -750,7 +765,7 @@ export function useStore(options?: { scope?: StoreScope; enabled?: boolean }) {
     setLoading(true);
     try {
       const remoteData = await fetchStoreData(scope);
-      setData(remoteData);
+      setData(normalizeStoreData(remoteData, emptyStoreData));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao carregar dados da loja.");
@@ -778,10 +793,11 @@ export function useStore(options?: { scope?: StoreScope; enabled?: boolean }) {
   }, [refresh, enabled]);
 
   const update = useCallback((next: StoreData) => {
+    const normalized = normalizeStoreData(next, emptyStoreData);
     if (!isSupabaseConfigured) {
-      saveStore(next);
+      saveStore(normalized);
     }
-    setData(next);
+    setData(normalized);
   }, []);
 
   const saveProduct = useCallback(

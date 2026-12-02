@@ -6,6 +6,7 @@ import {
   getStoreEnableRental,
 } from "@/config/store.config";
 import { PRODUCTS, type Product as CatalogProduct } from "@/data/catalog";
+import { normalizePhysicalStore } from "@/lib/physical-store";
 import type {
   AdminProduct,
   Banner,
@@ -31,6 +32,7 @@ export const emptyStoreData: StoreData = {
   announcement: { active: false, text: "", link: "#colecao" },
   promotion: { ...defaultPromotion },
   enable_rental: getStoreEnableRental(),
+  physicalStore: normalizePhysicalStore(),
   profile: { name: "Administradora", email: "", avatar: "" },
 };
 
@@ -99,6 +101,7 @@ export const initialAdminStoreData: StoreData = {
   },
   promotion: { ...defaultPromotion },
   enable_rental: getStoreEnableRental(),
+  physicalStore: normalizePhysicalStore(),
   profile: { name: "Administradora", email: "", avatar: "" },
 };
 

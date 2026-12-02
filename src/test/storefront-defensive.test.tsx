@@ -5,10 +5,21 @@ import { Header } from "@/components/store/Header";
 import { Hero } from "@/components/store/Hero";
 import { ProductCard } from "@/components/store/ProductCard";
 import { ProductModal } from "@/components/store/ProductModal";
-import { STORE_CONFIG } from "@/config/store.config";
+import {
+  STORE_CONFIG,
+  getPhysicalStore,
+  getPhysicalStoreMapsUrl,
+  hasActivePhysicalStore,
+} from "@/config/store.config";
+import { emptyStoreData } from "@/data/admin-defaults";
 import type { Product } from "@/data/catalog";
+import {
+  normalizePhysicalStore,
+  resolvePhysicalStoreMapsUrl,
+} from "@/lib/physical-store";
 import { StoreProvider, useStore } from "@/lib/store-context";
 import { mapProductRow } from "@/lib/supabase";
+import { normalizeStoreData } from "@/services/storeService";
 
 describe("Storefront defensive normalization & undefined array safety", () => {
   it("normalizes Supabase ProductRow with missing/null arrays and strings", () => {
@@ -126,5 +137,64 @@ describe("Storefront defensive normalization & undefined array safety", () => {
     fireEvent.error(logo);
     expect(screen.queryByRole("img", { name: STORE_CONFIG.name })).not.toBeInTheDocument();
     expect(screen.getByText(STORE_CONFIG.name)).toBeInTheDocument();
+  });
+
+  it("handles undefined/null/partial physicalStore safely without throwing on mapsUrl", () => {
+    expect(getPhysicalStore({ physicalStore: undefined })).toEqual({
+      active: false,
+      title: "",
+      address: "",
+      cityState: "",
+      hours: "",
+      mapsQuery: "",
+      mapsUrl: "",
+    });
+    expect(hasActivePhysicalStore({ physicalStore: undefined })).toBe(false);
+
+    // 0-arg, undefined, null, and partial store calls must never throw TypeError on mapsUrl
+    expect(getPhysicalStoreMapsUrl()).toMatch(/^https:\/\/www\.google\.com\/maps/);
+    expect(getPhysicalStoreMapsUrl(undefined)).toMatch(/^https:\/\/www\.google\.com\/maps/);
+    expect(getPhysicalStoreMapsUrl(null)).toMatch(/^https:\/\/www\.google\.com\/maps/);
+    expect(
+      getPhysicalStoreMapsUrl({
+        active: true,
+        title: "Loja Centro",
+        address: "Av. Paulista, 1000",
+        cityState: "São Paulo • SP",
+      }),
+    ).toContain("Av.%20Paulista%2C%201000");
+    expect(
+      resolvePhysicalStoreMapsUrl({
+        active: true,
+        mapsUrl: "https://maps.app.goo.gl/xyz",
+      }),
+    ).toBe("https://maps.app.goo.gl/xyz");
+
+    // Merging remote store data with undefined/null physicalStore must preserve a valid object
+    const merged = normalizeStoreData(
+      { physicalStore: undefined },
+      { ...emptyStoreData, physicalStore: normalizePhysicalStore({ active: false }) },
+    );
+    expect(merged.physicalStore).toBeDefined();
+    expect(typeof merged.physicalStore?.mapsUrl).toBe("string");
+
+    // Hero must render safely even with physicalStore: null or partial physicalStore without mapsUrl
+    render(<Hero banners={[]} products={[]} physicalStore={null} />);
+    render(
+      <Hero
+        banners={[]}
+        products={[]}
+        physicalStore={{
+          active: true,
+          title: "Loja Teste",
+          address: "Rua das Flores, 50",
+          cityState: "Curitiba • PR",
+        }}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /Rua das Flores, 50/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining("https://www.google.com/maps/search/"),
+    );
   });
 });

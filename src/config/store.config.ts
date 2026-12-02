@@ -11,7 +11,18 @@ export interface PhysicalStoreConfig {
   hours?: string | undefined;
   mapsQuery?: string | undefined;
   mapsUrl?: string | undefined;
+  hasPhysicalStore?: boolean | undefined;
 }
+
+export const DEFAULT_PHYSICAL_STORE: PhysicalStoreConfig = {
+  active: false,
+  title: "",
+  address: "",
+  cityState: "",
+  hours: "",
+  mapsQuery: "",
+  mapsUrl: "",
+};
 
 export interface StoreThemeConfig {
   primary: string;
@@ -129,8 +140,22 @@ export function getStoreEnableRental(): boolean {
   return Boolean(safeConfig().enable_rental ?? false);
 }
 
-export function getPhysicalStore(): PhysicalStoreConfig | undefined {
-  return safeConfig().physicalStore;
+export function getPhysicalStore(
+  config: Partial<StoreConfig> = safeConfig(),
+): PhysicalStoreConfig {
+  const raw = config?.physicalStore;
+  const safeRaw: Partial<PhysicalStoreConfig> = raw && typeof raw === "object" ? raw : {};
+  return {
+    ...DEFAULT_PHYSICAL_STORE,
+    ...safeRaw,
+    active: Boolean(safeRaw.active),
+    title: String(safeRaw.title ?? ""),
+    address: String(safeRaw.address ?? ""),
+    cityState: String(safeRaw.cityState ?? ""),
+    hours: String(safeRaw.hours ?? ""),
+    mapsQuery: String(safeRaw.mapsQuery ?? ""),
+    mapsUrl: String(safeRaw.mapsUrl ?? ""),
+  };
 }
 
 export const QUICK_SIZES = [
@@ -291,17 +316,28 @@ export function getWhatsappUrl(message?: string): string {
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }
 
-export function hasActivePhysicalStore(): boolean {
-  return Boolean(safeConfig().physicalStore?.active);
+export function hasActivePhysicalStore(
+  config: Partial<StoreConfig> = safeConfig(),
+): boolean {
+  return Boolean(config?.physicalStore?.active);
 }
 
-export function getPhysicalStoreMapsUrl(): string {
-  const ps = safeConfig().physicalStore;
-  if (!ps) return "https://www.google.com/maps";
-  const explicitUrl = String(ps.mapsUrl ?? "").trim();
-  if (explicitUrl) return explicitUrl;
+export function getPhysicalStoreMapsUrl(
+  store?: Partial<PhysicalStoreConfig> | null,
+): string {
+  const ps =
+    store && typeof store === "object"
+      ? { ...DEFAULT_PHYSICAL_STORE, ...store }
+      : getPhysicalStore();
+  const directUrl = String(ps?.mapsUrl ?? "").trim();
+  if (/^https?:\/\//i.test(directUrl)) return directUrl;
   const query =
-    String(ps.mapsQuery ?? "").trim() ||
-    [ps.address, ps.cityState].filter(Boolean).join(", ");
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+    String(ps?.mapsQuery ?? "").trim() ||
+    [ps?.address, ps?.cityState]
+      .filter((item): item is string => typeof item === "string" && item.trim() !== "")
+      .join(", ");
+  if (/^https?:\/\//i.test(query)) return query;
+  return query
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
+    : "https://www.google.com/maps";
 }
